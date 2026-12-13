@@ -296,19 +296,38 @@ body {
 }
 
 .items-input-table .col-list {
-  width: 46%;
+  width: 39%;
 }
 
 .items-input-table .col-rate {
-  width: 16%;
+  width: 24%;
 }
 
 .items-input-table .col-qty {
-  width: 16%;
+  width: 15%;
 }
 
 .items-input-table .col-amount {
   width: 18%;
+}
+
+.rate-cell-wrap {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.rate-cell-wrap input[type="number"] {
+  flex: 1.1;
+  min-width: 62px;
+}
+
+.rate-cell-wrap input.rate-unit-input {
+  flex: 0.95;
+  min-width: 62px;
+  text-align: left;
+  padding: 8px 7px;
+  font-size: 0.85rem;
 }
 
 .items-input-table .col-action {

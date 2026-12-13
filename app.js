@@ -97,7 +97,7 @@
   }
 
   function createEmptyRow() {
-    return { list: '', rate: '', qty: '', amount: '', manualAmount: false };
+    return { list: '', rate: '', unit: '', qty: '', amount: '', manualAmount: false };
   }
 
   function createInitialState() {
@@ -128,6 +128,7 @@
         rows: parsed.rows.map((r) => ({
           list: String(r.list || ''),
           rate: String(r.rate || ''),
+          unit: String(r.unit || ''),
           qty: String(r.qty || ''),
           amount: String(r.amount || ''),
           manualAmount: Boolean(r.manualAmount)
@@ -160,6 +161,14 @@
       minimumFractionDigits: isInt ? 0 : 2,
       maximumFractionDigits: 2
     }).format(num);
+  }
+
+  function formatRateDisplay(row) {
+    const rateNum = parseNumeric(row.rate);
+    if (rateNum === null) return '';
+    const rateStr = formatNumber(rateNum);
+    const unitStr = (row.unit || '').trim();
+    return unitStr ? `${rateStr} / ${unitStr}` : rateStr;
   }
 
   function computeRowAmount(row) {
@@ -256,6 +265,9 @@
 
       const tdRate = document.createElement('td');
       tdRate.className = 'col-rate';
+      const rateWrap = document.createElement('div');
+      rateWrap.className = 'rate-cell-wrap';
+
       const inRate = document.createElement('input');
       inRate.type = 'number';
       inRate.min = '0';
@@ -263,6 +275,16 @@
       inRate.placeholder = '0';
       inRate.value = row.rate;
       inRate.setAttribute('aria-label', `Item ${idx + 1} Rate`);
+
+      const inUnit = document.createElement('input');
+      inUnit.type = 'text';
+      inUnit.className = 'rate-unit-input';
+      inUnit.setAttribute('list', 'rateUnitOptions');
+      inUnit.placeholder = 'Unit';
+      inUnit.value = row.unit;
+      inUnit.setAttribute('aria-label', `Item ${idx + 1} Rate Unit`);
+
+      rateWrap.append(inRate, inUnit);
 
       const tdQty = document.createElement('td');
       tdQty.className = 'col-qty';
@@ -296,6 +318,11 @@
         onDataChanged(false);
       });
 
+      inUnit.addEventListener('input', () => {
+        row.unit = inUnit.value;
+        onDataChanged(false);
+      });
+
       inQty.addEventListener('input', () => {
         row.qty = inQty.value;
         if (row.rate !== '' || row.qty !== '') row.manualAmount = false;
@@ -315,7 +342,7 @@
         onDataChanged(false);
       });
 
-      tdRate.appendChild(inRate);
+      tdRate.appendChild(rateWrap);
       tdQty.appendChild(inQty);
       tdAmount.appendChild(inAmount);
 
@@ -467,10 +494,9 @@
         overlay.appendChild(divList);
       }
 
-      const rateNum = parseNumeric(row.rate);
-      if (rateNum !== null) {
-        const rateStr = formatNumber(rateNum);
-        const rateSize = fitTextToWidth(rateStr, GEOMETRY.cols.rate.w, 10.0, 7.5, false);
+      const rateStr = formatRateDisplay(row);
+      if (rateStr) {
+        const rateSize = fitTextToWidth(rateStr, GEOMETRY.cols.rate.w, 10.0, 6.8, false);
         const divRate = document.createElement('div');
         divRate.className = 'ov-cell ov-cell-center';
         divRate.style.left = `${GEOMETRY.cols.rate.x}pt`;
@@ -693,10 +719,9 @@
           });
         }
 
-        const rateNum = parseNumeric(row.rate);
-        if (rateNum !== null) {
-          const rateStr = formatNumber(rateNum);
-          const sz = fitSizePt(rateStr, GEOMETRY.cols.rate.w, 10.0, 7.5, false);
+        const rateStr = formatRateDisplay(row);
+        if (rateStr) {
+          const sz = fitSizePt(rateStr, GEOMETRY.cols.rate.w, 10.0, 6.8, false);
           ctx.font = `${sz * ptToCanvasY}px Arial, Helvetica, sans-serif`;
           ctx.textAlign = 'center';
           ctx.fillText(rateStr, GEOMETRY.cols.rate.centerX * ptToCanvasX, (midY + sz * 0.35) * ptToCanvasY);
@@ -813,10 +838,9 @@
           });
         }
 
-        const rateNum = parseNumeric(row.rate);
-        if (rateNum !== null) {
-          const rateStr = formatNumber(rateNum);
-          const sz = fitPdfSize(rateStr, GEOMETRY.cols.rate.w, 10.0, 7.5, fontRegular);
+        const rateStr = sanitizePdfText(formatRateDisplay(row));
+        if (rateStr) {
+          const sz = fitPdfSize(rateStr, GEOMETRY.cols.rate.w, 10.0, 6.8, fontRegular);
           const w = fontRegular.widthOfTextAtSize(rateStr, sz);
           page.drawText(rateStr, {
             x: GEOMETRY.cols.rate.centerX - w / 2,
